@@ -1,5 +1,5 @@
 """
-MLPMP Full Suite v2.2.2 - Main Launcher Entrypoint.
+MLPMP Full Suite v2.3.0 - Main Launcher Entrypoint.
 Starts the local WebGUI server and opens the browser interface.
 """
 
@@ -13,6 +13,7 @@ from pathlib import Path
 PROJECT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_DIR))
 
+from core.offsets import SUITE_VERSION, TARGET_GAME_VERSION
 from server.app import run_server, ensure_assets
 
 
@@ -27,18 +28,19 @@ def main():
         port = int(sys.argv[1])
 
     print("==================================================")
-    print("  MLPMP FULL SUITE v2.2.0 // LIVE RAM ARCHITECTURE")
+    print(f"  MLPMP FULL SUITE v{SUITE_VERSION} // LIVE RAM ARCHITECTURE")
     print("==================================================")
-    print("Target Process: MyLittlePony_x64.exe (v11.5.0)")
-    print(f"Web Interface:  http://127.0.0.1:{port}/")
+    print(f"Target Process: MyLittlePony_x64.exe (v{TARGET_GAME_VERSION})")
     print("Press Ctrl+C to stop the Suite.\n")
 
     ensure_assets(PROJECT_DIR)
 
-    t = threading.Thread(target=open_browser, args=(port,), daemon=True)
-    t.start()
+    def _on_bound(actual_port: int):
+        print(f"Web Interface:  http://127.0.0.1:{actual_port}/")
+        t = threading.Thread(target=open_browser, args=(actual_port,), daemon=True)
+        t.start()
 
-    run_server(port)
+    run_server(port, on_bound=_on_bound)
 
 
 if __name__ == "__main__":

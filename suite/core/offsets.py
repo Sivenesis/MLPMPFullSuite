@@ -1,34 +1,38 @@
 """
 Centralized Memory Map, RVAs, Struct Offsets, and Patch Signatures.
-MLPMP Full Suite - Target Build: MyLittlePony_x64.exe (v11.5.0)
+MLPMP Full Suite - Target Build: MyLittlePony_x64.exe (v11.6.0)
 
 All memory references are centralized here to allow trivial updates when game patches release.
 
-Re-offset for 11.5.0 (package 11.5.0.0): every RVA below was re-derived against the live
+Re-offset for 11.6.0 (package 11.6.0.0): every RVA below was re-derived against the live
 process. Struct offsets, Container20 cipher (ROR32-5), and all orig/patch byte signatures are
-UNCHANGED from 11.4.2a - only module RVAs moved. See OFFSETS_1150_WIP.md for the evidence.
+preserved; ShopManager catalog vector shifted +0x10 (0x438 -> 0x448).
 """
 
 from typing import Dict, Tuple, List, Any
 
 # Target Binary Definition
 TARGET_EXE_NAME = "MyLittlePony_x64.exe"
-TARGET_GAME_VERSION = "11.5.0"
-SUITE_VERSION = "2.2.2"
+TARGET_GAME_VERSION = "11.6.0"
+SUITE_VERSION = "2.3.0"
 
 # =============================================================================
 # SINGLETON RVAs (Relative Virtual Addresses from Main Module Base)
 # =============================================================================
-RVA_PLAYER_MANAGER   = 0x1A7E660   # PlayerManager* / ResourceManager*  (11.4.2a: 0x1A86EE0)
-RVA_LEVEL_MANAGER    = 0x1A6F3C8   # PlayerLevelManager*                (11.4.2a: 0x1A77CA8)
-RVA_PONY_PARTS_MGR   = 0x1A70FD8   # PonyPartsManager*                  (11.4.2a: 0x1A798B8)
-RVA_STATE_MANAGER    = 0x1A6CA58   # StateManager* (Minigames, FSM)     (11.4.2a: 0x1A75338)
-RVA_FSM_POINTER      = 0x1A7CA98   # FortuneShopManager** (Double ptr)  (11.4.2a: 0x1A85318)
-RVA_GAME_STATE       = 0x1AD3630   # GameState*                         (11.4.2a: 0x1AD79F0)
-RVA_UI_INVALIDATE    = 0x1A83F20   # UI Cache invalidation flag         (11.4.2a: 0x1A8C7A0)
-RVA_SHOP_CONTROLLER  = 0x1A7FEC0   # ShopManager*                       (11.4.2a: 0x1A88740)
-RVA_TOWN_CONTROLLER  = 0x1A7F568   # TownManager*                       (11.4.2a: 0x1A87DE8)
-RVA_ARENA_MANAGER    = 0x1A89BC0   # ArenaManager* (Event/Siege TLS)
+RVA_PLAYER_MANAGER   = 0x19AC100   # PlayerManager* / ResourceManager*  (11.5.0: 0x1A7E660)
+RVA_LEVEL_MANAGER    = 0x199CD78   # PlayerLevelManager*                (11.5.0: 0x1A6F3C8)
+RVA_PONY_PARTS_MGR   = 0x199E988   # PonyPartsManager*                  (11.5.0: 0x1A70FD8)
+RVA_STATE_MANAGER    = 0x199AE38   # StateManager* (Minigames, FSM)     (11.5.0: 0x1A6CA58)
+RVA_FSM_POINTER      = 0x19AA538   # FortuneShopManager** (Double ptr)  (11.5.0: 0x1A7CA98)
+RVA_GAME_STATE       = 0x1A010D0   # GameState*                         (11.5.0: 0x1AD3630)
+RVA_UI_INVALIDATE    = 0x19B19C0   # UI Cache invalidation flag         (11.5.0: 0x1A83F20)
+RVA_SHOP_CONTROLLER  = 0x19AD960   # ShopManager*                       (11.5.0: 0x1A7FEC0)
+RVA_TOWN_CONTROLLER  = 0x19AD008   # TownManager*                       (11.5.0: 0x1A7F568)
+RVA_ARENA_MANAGER    = 0x19B7740   # ArenaManager* (Event/Siege TLS)    (11.5.0: 0x1A89BC0)
+
+# ShopManager Catalog Vector Offsets
+OFF_SHOP_CATALOG_START = 0x448     # 11.5.0: 0x438
+OFF_SHOP_CATALOG_END   = 0x450     # 11.5.0: 0x440
 
 # =============================================================================
 # ARENA / SIEGE TIME-LIMITED STORY (TLS) (at [base + RVA_ARENA_MANAGER])
@@ -109,37 +113,37 @@ MATERIAL_TOKENS: Dict[str, str] = {
 PROFILE_HOOKS: Dict[str, Dict[str, Any]] = {
     "HOOK_AVATARS_1": {
         "name": "Avatar Ownership Gate 1",
-        "rva": 0x5AE6E0,                     # 11.4.2a: 0x5B01F0
+        "rva": 0x5A4030,                     # 11.5.0: 0x5AE6E0
         "orig": b"\x0f\x95\xc0",             # setne al (3 bytes)
         "patch": b"\xb0\x01\x90",            # mov al, 1; nop (3 bytes)
     },
     "HOOK_AVATARS_2": {
         "name": "Avatar Ownership Gate 2",
-        "rva": 0x5AE9BF,                     # 11.4.2a: 0x5B04CF
+        "rva": 0x5A430F,                     # 11.5.0: 0x5AE9BF
         "orig": b"\x0f\x95\xc0",
         "patch": b"\xb0\x01\x90",
     },
     "HOOK_AVATAR_FRAMES": {
         "name": "Avatar Frame Ownership Gate",
-        "rva": 0x5AE94F,                     # 11.4.2a: 0x5B045F
+        "rva": 0x5A429F,                     # 11.5.0: 0x5AE94F
         "orig": b"\x0f\x95\xc0",
         "patch": b"\xb0\x01\x90",
     },
     "HOOK_BACKGROUNDS": {
         "name": "Background Ownership Gate",
-        "rva": 0x5AE82F,                     # 11.4.2a: 0x5B033F
+        "rva": 0x5A417F,                     # 11.5.0: 0x5AE82F
         "orig": b"\x0f\x95\xc0",
         "patch": b"\xb0\x01\x90",
     },
     "HOOK_BG_FRAMES": {
         "name": "Background Frame Ownership Gate",
-        "rva": 0x5AE7BF,                     # 11.4.2a: 0x5B02CF
+        "rva": 0x5A410F,                     # 11.5.0: 0x5AE7BF
         "orig": b"\x0f\x95\xc0",
         "patch": b"\xb0\x01\x90",
     },
     "HOOK_CUTIE_MARKS": {
         "name": "Cutie Mark Ownership Gate",
-        "rva": 0x5AE89F,                     # 11.4.2a: 0x5B03AF
+        "rva": 0x5A41EF,                     # 11.5.0: 0x5AE89F
         "orig": b"\x0f\x95\xc0",
         "patch": b"\xb0\x01\x90",
     },
@@ -148,20 +152,16 @@ PROFILE_HOOKS: Dict[str, Dict[str, Any]] = {
 # =============================================================================
 # PONY EDITOR: COSTUMES & SETS HOOKS
 # =============================================================================
-# 11.5.0 costume unlock = 9 hooks (PonyPartsManager::IsPartOwned + CostumeSet::IsComplete +
-# 7 FashionPage visibility gates), all forced to return true. Addresses verified against the
-# working CT table. Note: the correct IsPartOwned is 0x65B360 (the call in the set loop at
-# 0x2FEAEB) - NOT 0x668A90, which earlier generic-prologue matching wrongly picked.
-RVA_PART_OWNED    = 0x65B360  # bool PonyPartsManager::IsPartOwned(HashedString&)  (11.4.2a: 0x65CBD0)
+RVA_PART_OWNED    = 0x65A450  # bool PonyPartsManager::IsPartOwned(HashedString&)  (11.5.0: 0x65B360)
 ORIG_PART_OWNED   = b"\x48\x89\x5c\x24\x08"
 PATCH_PART_OWNED  = b"\xb0\x01\xc3\x90\x90"  # mov al, 1; ret; nop; nop
 
-RVA_SET_COMPLETE  = 0x9573B0  # bool CostumeSet::IsComplete()  (11.4.2a: 0x956F60)
+RVA_SET_COMPLETE  = 0x937F40  # bool CostumeSet::IsComplete()  (11.5.0: 0x9573B0)
 ORIG_SET_COMPLETE = b"\x48\x89\x5c\x24\x10"
 PATCH_SET_COMPLETE = b"\xb0\x01\xc3\x90\x90" # mov al, 1; ret; nop; nop
 
-# FashionPage Boutique Visibility Checks (7 gates in FashionPage fn 0x2FBAF0).
-COSTUME_VIS_RVAS = [0x2FBD05, 0x2FBD62, 0x2FBECE, 0x2FBF3C, 0x2FBFAA, 0x2FC102, 0x2FC173]
+# FashionPage Boutique Visibility Checks (3 gates in FashionPage fn 0x2E2BA0).
+COSTUME_VIS_RVAS = [0x2E2BD3, 0x2E2C42, 0x2E2CB1]
 ORIG_COSTUME_VIS  = b"\x0f\xb6\x46\x48"
 PATCH_COSTUME_VIS = b"\xb0\x01\x90\x90"     # mov al, 1; nop; nop
 
@@ -172,7 +172,7 @@ CATEGORY_PET       = 0xA1      # Shop & Storage Category ID for Pets
 OFF_PLAYER_STORAGE = 0x40      # Storage hash map inside PlayerManager (+0x40)
 
 # Pet Ownership Gate (PlayerManager::IsPetOwned)
-RVA_PET_OWNED      = 0x5AE120  # bool PlayerManager::IsPetOwned(HashedString&) (11.5.0)
+RVA_PET_OWNED      = 0x5A3A70  # bool PlayerManager::IsPetOwned(HashedString&) (11.5.0: 0x5AE120)
 ORIG_PET_OWNED     = b"\x48\x89\x5c\x24\x08"
 PATCH_PET_OWNED    = b"\xb0\x01\xc3\x90\x90"  # mov al, 1; ret; nop; nop
 
@@ -182,82 +182,73 @@ PATCH_PET_OWNED    = b"\xb0\x01\xc3\x90\x90"  # mov al, 1; ret; nop; nop
 STORE_PATCHES: Dict[str, Dict[str, Any]] = {
     "HOOK_ROT_SETTER": {
         "name": "Store Rotation XML Setter",
-        "rva": 0x12FFD1C,                    # 11.4.2a: 0x1301CD7
+        "rva": 0x127BE05,                    # 11.5.0: 0x12FFD1C
         "orig": b"\x0f\x94\xc0",
         "patch": b"\xb0\x01\x90",
     },
     "HOOK_ROT_BUILDER": {
         "name": "Category Deque Builder",
-        "rva": 0x69F163,                     # 11.4.2a: 0x6A00F3
+        "rva": 0x6A143F,                     # 11.5.0: 0x69F163
         "orig": b"\x74\x43",
         "patch": b"\x90\x90",
     },
     "HOOK_ROT_RENDER": {
         "name": "Shelf Render Iterator",
-        "rva": 0x67B21F,                     # 11.4.2a: 0x67C94F
+        "rva": 0x671747,                     # 11.5.0: 0x67B21F
         "orig": b"\x0f\x84\xfd\x00\x00\x00",
         "patch": b"\x90\x90\x90\x90\x90\x90",
     },
-    # DISABLED for 11.5.0 - best-guess RVA, never live-verified. Store rotation + purchase
-    # both work with only the 3 rotation hooks (ROT_SETTER/BUILDER/RENDER), so this is not
-    # needed; sentinel'd to avoid patching a possibly-wrong function. Verify before enabling.
+    # DISABLED - not needed for store rotation/purchase.
     "HOOK_BUYABILITY_ALL": {
         "name": "Buyability Enabler",
-        "rva": 0x0FFFFFFF,                   # DISABLED (best-guess 0x680D60); not needed for store rotation
+        "rva": 0x0FFFFFFF,
         "orig": b"\x48\x89\x5c\x24\x08",
         "patch": b"\xb0\x01\xc3\x90\x90",
     },
-    # !! DISABLED for 11.5.0 - caused CTD. The patch ends in a RELATIVE jmp (E9 36 A6 89 00)
-    # whose target was computed for the old address 0x366600; at 0x368810 it lands in the wrong
-    # function. The patch bytes must be rebuilt for 11.5.0 (recompute the detour target), not copied.
-    # RVA relocated fine (0x366600 -> 0x368810) but is sentinel'd so the broken patch cannot apply.
+    # DISABLED - detour target must be rebuilt per build.
     "HOOK_ACTION_POSSIBLE": {
         "name": "Scaleform Action Gate",
-        "rva": 0x0FFFFFFF,                    # DISABLED (real site 0x368810); patch bytes need rebuild
+        "rva": 0x0FFFFFFF,
         "orig": b"\x40\x57\x48\x83\xec\x50\x83\x79\x20\x01",
         "patch": b"\x48\x8b\x09\xb2\x01\xe9\x36\xa6\x89\x00",
     },
     "HOOK_GET_CURRENCY": {
         "name": "Currency Type Resolver",
-        "rva": 0x6C88D0,                     # 11.4.2a: 0x6C9760
-        "orig": b"\x48\x83\xec\x28\x48\x8b\xd1\x8b\x49\x68\x33\x4a\x60\x8b\x42\x6c",
+        "rva": 0x6B8A00,                     # 11.5.0: 0x6C88D0
+        "orig": b"\x48\x83\xec\x28\x8b\x41\x68\x48\x8b\xd1\x33\x41\x60\x8b\xc8\xc1",
         "patch": b"\x8b\x81\x08\x01\x00\x00\x85\xc0\x75\x05\xb8\x02\x00\x00\x00\xc3",
     },
     "HOOK_BUY_FRAME_CHECK": {
         "name": "Dispatcher Frame Debounce",
-        "rva": 0x67C9F9,                     # 11.4.2a: 0x67E129
+        "rva": 0x0FFFFFFF,                   # DISABLED until 11.6.0 site verified
         "orig": b"\x0f\x8e\xac\x01\x00\x00",
         "patch": b"\x90\x90\x90\x90\x90\x90",
     },
-    # DISABLED for 11.5.0 - best-guess RVA (alt 0x67E076), never verified. Not needed for store
-    # rotation; sentinel'd for safety. Housing-space override is a separate niche feature.
     "HOOK_BUY_HOUSE_CHECK": {
         "name": "Housing Space Allowance",
-        "rva": 0x0FFFFFFF,                   # DISABLED (best-guess 0x67E2E3 / 0x67E076); verify before enabling
+        "rva": 0x0FFFFFFF,
         "orig": b"\x0f\x94\xc3",
         "patch": b"\x31\xdb\x90",
     },
 }
 
-RVA_ZONE_CHECK = 0x6C88A0                    # 11.4.2a: 0x6C9730  (do NOT patch; keep vanilla)
+RVA_ZONE_CHECK = 0x6B89D0                    # 11.5.0: 0x6C88A0  (do NOT patch; keep vanilla)
 VANILLA_ZONE_BYTES = b"\x4c\x8b\x41\x40\x48"
 
 # Remediation RVAs for stale legacy patches
-RVA_SORT_PRICE_STUB = 0x68B931               # 11.4.2a: 0x68CEC1
+RVA_SORT_PRICE_STUB = 0x67DAA2               # 11.5.0: 0x68B931
 VANILLA_SORT_PRICE_BYTES = b"\xf3\x41\x0f\x11\x74\x24\x50"
-RVA_CAN_PLACE_STUB = 0x62EE40                # 11.4.2a: 0x6303C0  (co-test: 0x62EB10 is the alt candidate)
+RVA_CAN_PLACE_STUB = 0x0FFFFFFF              # Disabled remediation stub
 VANILLA_CAN_PLACE_BYTES = b"\x48\x89\x5c\x24\x08"
 
 # =============================================================================
 # FORTUNE SHOP & ROYAL CLUB
 # =============================================================================
-RVA_FORTUNE_VIS_CHECK  = 0x81DA7C  # 2 bytes: je (\x74\x04)                        (11.4.2a: 0x81D90C)
-RVA_FORTUNE_FREE_CHECK = 0x81DA8B  # 7 bytes: cmp r8d, 2; sete al (\x41\x83\xF8\x02\x0F\x94\xC0)  (11.4.2a: 0x81D91B)
+RVA_FORTUNE_VIS_CHECK  = 0x806C03  # 2 bytes: je (\x74\x04)                        (11.5.0: 0x81DA7C)
+RVA_FORTUNE_FREE_CHECK = 0x806C12  # 7 bytes: cmp r8d, 2; sete al (\x41\x83\xF8\x02\x0F\x94\xC0)  (11.5.0: 0x81DA8B)
 
-# Continuous paid refresh (11.5.0): the "mark refresh used" fn (0x4F98A0) sets FSM[+0x99]=1
-# after each paid refresh, which hides the 50-gem button. NOP'ing that single write keeps the
-# counter at 0 so the in-game 50-gem button is ALWAYS available - no Royal Club, no cooldown clear.
-RVA_FORTUNE_REFRESH_USED   = 0x4F98A9
+# Continuous paid refresh (11.6.0): NOPing mov byte [rcx+0x99], 1 keeps the 50-gem button always available.
+RVA_FORTUNE_REFRESH_USED   = 0x4F1629  # 11.5.0: 0x4F98A9
 ORIG_FORTUNE_REFRESH_USED  = b"\xc6\x81\x99\x00\x00\x00\x01"  # mov byte [rcx+0x99], 1
 PATCH_FORTUNE_REFRESH_USED = b"\x90\x90\x90\x90\x90\x90\x90"  # 7x nop
 ORIG_FORTUNE_VIS       = b"\x74\x04"

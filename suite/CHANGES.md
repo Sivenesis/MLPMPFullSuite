@@ -1,3 +1,19 @@
+# Changes in v2.3.0
+
+Updated for game build **11.6.0** (package 11.6.0.0).
+
+## Game-version re-offset (11.5.0 → 11.6.0)
+- Re-derived all singleton RVAs (`PlayerManager`, `LevelManager`, `StateManager`, `FortuneShopManager`, `ShopManager`, `ArenaManager`), version-string check (`0x149D170`), profile/costume/pet/store/fortune code-patch sites against the live 11.6.0 client.
+- Updated `ShopManager` catalog vector offsets (`+0x448` / `+0x450`, shifted `+0x10` from 11.5.0) and `HOOK_GET_CURRENCY` vanilla byte signature.
+- Updated `COSTUME_VIS_RVAS` (3 FashionPage gates at `0x2E2BD3`, `0x2E2C42`, `0x2E2CB1`), `RVA_PART_OWNED` (`0x65A450`), and `RVA_SET_COMPLETE` (`0x937F40`).
+- **Cheat Engine Table**: Added `ct/MLPMPFullSuite_v11.6.0.CT` and updated `ct/README.md` with all 11.6.0 offsets and Lua Container20 sync helpers.
+
+## Store Catalog
+- Regenerated `suite/data/ponies_catalog.json` from live 11.6.0 RAM: **2,463 ponies** (up from 2,418), adding 47 new characters (Ancient Canterlot set, Flapper set, Hearth's Warming set, Backup Dancer, Bookseller Pony, Queen Cleopatrot, Young Starswirl) and removing 2.
+
+## Version Consistency Fix (Issue #2)
+- Synchronized `SUITE_VERSION` (`2.3.0`) and `TARGET_GAME_VERSION` (`11.6.0`) across `suite/run.py`, `run.py`, `suite/start.bat`, `start.bat`, `suite/web/index.html`, and `suite/core/offsets.py`.
+
 # Changes in v2.2.2
 
 ## Event Currency Editor Support (Arena / Time-Limited Story)

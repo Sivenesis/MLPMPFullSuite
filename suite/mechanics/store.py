@@ -22,6 +22,8 @@ from core.offsets import (
     TARGET_GAME_VERSION,
     SUITE_VERSION,
     RVA_SHOP_CONTROLLER,
+    OFF_SHOP_CATALOG_START,
+    OFF_SHOP_CATALOG_END,
     STORE_PATCHES,
     RVA_ZONE_CHECK,
     VANILLA_ZONE_BYTES,
@@ -108,8 +110,8 @@ class StoreMechanic(BaseMechanic):
                 if shop_ptr and mem.is_valid_user_ptr(shop_ptr):
                     hdr_buf = mem.read_bytes(shop_ptr, 0x500)
                     if hdr_buf:
-                        start_ptr = struct.unpack("<Q", hdr_buf[0x438:0x440])[0]
-                        end_ptr = struct.unpack("<Q", hdr_buf[0x440:0x448])[0]
+                        start_ptr = struct.unpack("<Q", hdr_buf[OFF_SHOP_CATALOG_START:OFF_SHOP_CATALOG_START+8])[0]
+                        end_ptr = struct.unpack("<Q", hdr_buf[OFF_SHOP_CATALOG_END:OFF_SHOP_CATALOG_END+8])[0]
                         if mem.is_valid_user_ptr(start_ptr) and mem.is_valid_user_ptr(end_ptr) and end_ptr > start_ptr:
                             total_items = (end_ptr - start_ptr) // self.STRIDE
                             if 0 < total_items <= 20000:
@@ -164,8 +166,8 @@ class StoreMechanic(BaseMechanic):
         if not hdr_buf:
             return {"success": False, "error": "Failed to read ShopManager header."}
 
-        start_ptr = struct.unpack("<Q", hdr_buf[0x438:0x440])[0]
-        end_ptr = struct.unpack("<Q", hdr_buf[0x440:0x448])[0]
+        start_ptr = struct.unpack("<Q", hdr_buf[OFF_SHOP_CATALOG_START:OFF_SHOP_CATALOG_START+8])[0]
+        end_ptr = struct.unpack("<Q", hdr_buf[OFF_SHOP_CATALOG_END:OFF_SHOP_CATALOG_END+8])[0]
 
         if not mem.is_valid_user_ptr(start_ptr) or not mem.is_valid_user_ptr(end_ptr) or end_ptr <= start_ptr:
             return {"success": False, "error": "ShopManager item array pointers invalid."}
@@ -284,8 +286,8 @@ class StoreMechanic(BaseMechanic):
         if not hdr_buf:
             return {"success": False, "error": "Failed to read ShopManager header."}
 
-        start_ptr = struct.unpack("<Q", hdr_buf[0x438:0x440])[0]
-        end_ptr = struct.unpack("<Q", hdr_buf[0x440:0x448])[0]
+        start_ptr = struct.unpack("<Q", hdr_buf[OFF_SHOP_CATALOG_START:OFF_SHOP_CATALOG_START+8])[0]
+        end_ptr = struct.unpack("<Q", hdr_buf[OFF_SHOP_CATALOG_END:OFF_SHOP_CATALOG_END+8])[0]
         total_items = (end_ptr - start_ptr) // self.STRIDE
 
         zone_map = {
@@ -391,24 +393,28 @@ class StoreMechanic(BaseMechanic):
             mem.write_bytes(base + RVA_SORT_PRICE_STUB, VANILLA_SORT_PRICE_BYTES)
             mem.log("HOOK", "Remediated legacy detour stub at 0x68CD91 back to pristine vanilla movss.")
 
-        cp_bytes = mem.read_bytes(base + RVA_CAN_PLACE_STUB, len(VANILLA_CAN_PLACE_BYTES))
+        cp_bytes = mem.read_bytes(base + RVA_CAN_PLACE_STUB, len(VANILLA_CAN_PLACE_BYTES)) if RVA_CAN_PLACE_STUB != 0x0FFFFFFF else None
         if cp_bytes and cp_bytes[:3] == b"\xb0\x01\xc3":
             mem.write_bytes(base + RVA_CAN_PLACE_STUB, VANILLA_CAN_PLACE_BYTES)
-            mem.log("HOOK", "Remediated legacy stub at 0x630290 back to pristine vanilla mov.")
+            mem.log("HOOK", "Remediated legacy stub back to pristine vanilla mov.")
 
-        # 2. Enforce pure vanilla IsAllowedInZone at 0x6C9600 (4C 8B 41 40 48)
+        # 2. Enforce pure vanilla IsAllowedInZone (4C 8B 41 40 48)
         cur_zone = mem.read_bytes(base + RVA_ZONE_CHECK, len(VANILLA_ZONE_BYTES))
         if cur_zone != VANILLA_ZONE_BYTES:
             mem.write_bytes(base + RVA_ZONE_CHECK, VANILLA_ZONE_BYTES)
-            mem.log("HOOK", "Restored 0x6C9600 to pristine vanilla IsAllowedInZone.")
+            mem.log("HOOK", "Restored pristine vanilla IsAllowedInZone.")
 
-        # 3. Apply all 8 master hooks with readback verification
+        # 3. Apply all active master hooks with readback verification
+        active_hooks = {k: v for k, v in STORE_PATCHES.items() if v["rva"] != 0x0FFFFFFF}
         applied = 0
-        for key, info in STORE_PATCHES.items():
+        for key, info in active_hooks.items():
             addr = base + info["rva"]
             cur = mem.read_bytes(addr, len(info["patch"]))
             if cur == info["patch"]:
                 applied += 1
+                continue
+            if cur != info["orig"]:
+                mem.log("WARN", f"Pre-flight mismatch for {info['name']} at 0x{info['rva']:X}; skipped.")
                 continue
             if mem.write_bytes(addr, info["patch"]):
                 applied += 1
@@ -419,8 +425,8 @@ class StoreMechanic(BaseMechanic):
         sync_res = self.apply_pony_selection(list(self.custom_selection) if self.custom_selection is not None else None)
         mem.log("SYNC", f"Live shop array synchronized: {sync_res.get('updated', 0)} items updated.")
 
-        all_ok = (applied == len(STORE_PATCHES))
-        msg = f"Store patches active: {applied}/{len(STORE_PATCHES)} hooks verified. Town isolation enforced."
+        all_ok = (applied == len(active_hooks))
+        msg = f"Store patches active: {applied}/{len(active_hooks)} hooks verified. Town isolation enforced."
         mem.log("SUCCESS" if all_ok else "WARN", f"[Store] {msg}")
         return all_ok, msg
 
@@ -430,8 +436,9 @@ class StoreMechanic(BaseMechanic):
             return False, "Not attached to game process."
 
         base = mem.module_base
+        active_hooks = {k: v for k, v in STORE_PATCHES.items() if v["rva"] != 0x0FFFFFFF}
         reverted = 0
-        for key, info in STORE_PATCHES.items():
+        for key, info in active_hooks.items():
             addr = base + info["rva"]
             cur = mem.read_bytes(addr, len(info["orig"]))
             if cur == info["orig"]:
@@ -441,16 +448,16 @@ class StoreMechanic(BaseMechanic):
                 reverted += 1
                 mem.log("RESTORE", f"Restored vanilla bytes for {info['name']} at 0x{info['rva']:X}.")
 
-        # Restore 0x6C9600 to pure vanilla bytes
+        # Restore IsAllowedInZone to pure vanilla bytes
         cur_zone = mem.read_bytes(base + RVA_ZONE_CHECK, len(VANILLA_ZONE_BYTES))
         if cur_zone != VANILLA_ZONE_BYTES:
             mem.write_bytes(base + RVA_ZONE_CHECK, VANILLA_ZONE_BYTES)
-            mem.log("RESTORE", "Restored 0x6C9600 to pure vanilla IsAllowedInZone.")
+            mem.log("RESTORE", "Restored pure vanilla IsAllowedInZone.")
 
         # Revert live shop items
         reverted_items = self._revert_live_shop_items()
 
-        msg = f"Restored vanilla store state: {reverted}/{len(STORE_PATCHES)} hooks restored. {reverted_items} shop items reset."
+        msg = f"Restored vanilla store state: {reverted}/{len(active_hooks)} hooks restored. {reverted_items} shop items reset."
         mem.log("SUCCESS", f"[Store] {msg}")
         return True, msg
 
@@ -466,8 +473,8 @@ class StoreMechanic(BaseMechanic):
         if not hdr_buf:
             return 0
 
-        start_ptr = struct.unpack("<Q", hdr_buf[0x438:0x440])[0]
-        end_ptr = struct.unpack("<Q", hdr_buf[0x440:0x448])[0]
+        start_ptr = struct.unpack("<Q", hdr_buf[OFF_SHOP_CATALOG_START:OFF_SHOP_CATALOG_START+8])[0]
+        end_ptr = struct.unpack("<Q", hdr_buf[OFF_SHOP_CATALOG_END:OFF_SHOP_CATALOG_END+8])[0]
         if not mem.is_valid_user_ptr(start_ptr) or not mem.is_valid_user_ptr(end_ptr) or end_ptr <= start_ptr:
             return 0
 

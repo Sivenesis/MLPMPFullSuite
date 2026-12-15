@@ -324,12 +324,25 @@ class SuiteRequestHandler(BaseHTTPRequestHandler):
             mem.log("ERROR", f"Error serving static file {path}: {ex}")
 
 
-def run_server(port: int = 8080):
+def _bind_loopback_server(preferred_port: int = 8080, max_tries: int = 20) -> RobustHTTPServer:
+    """Binds to 127.0.0.1 on preferred_port, falling back to nearby ports on WinError 10013/10048."""
+    for candidate in range(preferred_port, preferred_port + max_tries):
+        try:
+            return RobustHTTPServer(("127.0.0.1", candidate), SuiteRequestHandler)
+        except OSError as ex:
+            if candidate == preferred_port:
+                mem.log("WARN", f"Port {candidate} unavailable ({ex}); trying next port...")
+    return RobustHTTPServer(("127.0.0.1", 0), SuiteRequestHandler)
+
+
+def run_server(port: int = 8080, on_bound=None):
     global _CURRENT_SERVER
     ensure_assets(PROJECT_DIR)
-    server_address = ("127.0.0.1", port)
-    _CURRENT_SERVER = RobustHTTPServer(server_address, SuiteRequestHandler)
-    mem.log("SERVER", f"Suite WebGUI online at http://127.0.0.1:{port}/")
+    _CURRENT_SERVER = _bind_loopback_server(port)
+    actual_port = _CURRENT_SERVER.server_address[1]
+    mem.log("SERVER", f"Suite WebGUI online at http://127.0.0.1:{actual_port}/")
+    if on_bound is not None:
+        on_bound(actual_port)
     try:
         _CURRENT_SERVER.serve_forever()
     except KeyboardInterrupt:
